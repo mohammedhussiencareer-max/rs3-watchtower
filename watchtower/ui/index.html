@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Watchtower — RS3 Multi-Client</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Navigation Rail -->
+    <aside class="rail">
+      <div class="brand" title="The Watchtower">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+          <rect x="3" y="3" width="26" height="26" rx="5" stroke="#8C7A4F" stroke-width="1.6"/>
+          <path d="M9 16C11.2 12.2 13.7 10.5 16 10.5C18.3 10.5 20.8 12.2 23 16C20.8 19.8 18.3 21.5 16 21.5C13.7 21.5 11.2 19.8 9 16Z" stroke="#E6E0CF" stroke-width="1.5"/>
+          <circle cx="16" cy="16" r="2.7" fill="#6FE3D6"/>
+        </svg>
+      </div>
+
+      <nav class="rail-nav">
+        <button class="rail-btn active" data-tab="watch" title="Watch">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span>Watch</span>
+        </button>
+
+        <button class="rail-btn" data-tab="rules" title="Rules & Snips">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+            <circle cx="12" cy="12" r="2.5"/>
+          </svg>
+          <span>Rules</span>
+        </button>
+
+        <button class="rail-btn" data-tab="history" title="Alert History">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="8.5"/>
+            <path d="M12 7.5v5l3.2 2"/>
+          </svg>
+          <span>History</span>
+        </button>
+
+        <button class="rail-btn" data-tab="settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="conn-dot" id="connDot" title="Core connected"></div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main">
+      <!-- Top Command Bar -->
+      <header class="topbar">
+        <div class="status-cluster">
+          <span class="status-headline" id="statusHeadline">Connecting to Watchtower core…</span>
+          <div class="session-chips" id="sessionChips"></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-brass" id="btnNewSnip">+ Snip from frame</button>
+          <button class="btn" id="btnClearAlerts">Clear alerts</button>
+          <button class="btn" id="btnTogglePause">Pause</button>
+        </div>
+      </header>
+
+      <!-- Tab Panels -->
+      <main class="content">
+        <!-- WATCH TAB -->
+        <section class="panel active" id="tab-watch">
+          <div class="watch-grid" id="watchGrid"></div>
+        </section>
+
+        <!-- RULES TAB -->
+        <section class="panel" id="tab-rules">
+          <div class="panel-head">
+            <div>
+              <h2>Detection Rules</h2>
+              <p class="muted">Live match scores across all active clients appear while this tab is open.</p>
+            </div>
+            <button class="btn btn-brass" id="btnRulesNewSnip">+ Snip from frame</button>
+          </div>
+          <div class="rules-list" id="rulesList"></div>
+        </section>
+
+        <!-- HISTORY TAB -->
+        <section class="panel" id="tab-history">
+          <div class="panel-head">
+            <div>
+              <h2>Alert History</h2>
+              <p class="muted">Local frames saved on trigger (up to 200 alerts / 100 MB). Click "False alarm" to tighten a rule.</p>
+            </div>
+            <button class="btn btn-danger" id="btnClearHistory">Clear history</button>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section class="panel" id="tab-settings">
+          <div class="settings-grid" id="settingsGrid"></div>
+        </section>
+      </main>
+
+      <!-- Bottom Ticker -->
+      <footer class="ticker" id="tickerBar">
+        <span class="muted">Watchtower standing by — closing this window frees WebView2 RAM while alerts stay active in the System Tray.</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Card Right-Click Context Menu -->
+  <div class="ctx-menu hidden" id="ctxMenu">
+    <button data-act="focus">Switch to client</button>
+    <button data-act="mute">Mute / Unmute</button>
+    <button data-act="snooze">Snooze 5 min</button>
+    <button data-act="reset-fuse">Reset logout fuse</button>
+    <button data-act="rename">Rename slot</button>
+    <button data-act="snip">Snip from this client</button>
+    <hr/>
+    <button data-act="test-seren">Test Seren Spirit</button>
+    <button data-act="test-artefact">Test Artefact</button>
+    <button data-act="test-normal">Test Alert</button>
+  </div>
+
+  <!-- In-Dashboard Frozen WGC Frame Snip Modal -->
+  <div class="modal-backdrop hidden" id="snipModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3>Snip from Captured Frame</h3>
+          <p class="muted">Works even while RuneScape is behind Chrome — uses the exact WGC pixels the detector sees.</p>
+        </div>
+        <button class="btn" id="btnCloseSnip">Close</button>
+      </div>
+      <div class="snip-controls">
+        <label>Client
+          <select id="snipClientSel"></select>
+        </label>
+        <button class="btn btn-brass" id="btnFreezeFrame">Freeze frame</button>
+        <span class="muted" id="snipHint">Pick a client and drag a box around any popup, chat line, or buff icon.</span>
+      </div>
+      <div class="snip-canvas-wrap">
+        <canvas id="snipCanvas" width="840" height="472"></canvas>
+      </div>
+      <div class="snip-scores" id="snipScores"></div>
+      <div class="snip-form">
+        <label>Rule name
+          <input type="text" id="snipName" value="Custom Alert" maxlength="32"/>
+        </label>
+        <label>Trigger when
+          <select id="snipTriggerOn">
+            <option value="appears">Appears (popup / chat / spawn)</option>
+            <option value="disappears">Disappears (buff / porter runs out)</option>
+          </select>
+        </label>
+        <label>Match mode
+          <select id="snipColorMode">
+            <option value="gray">Grayscale (ignores flash tint)</option>
+            <option value="color">Exact color (colored chat / icon)</option>
+          </select>
+        </label>
+        <label>Strictness <span id="snipThreshVal">0.82</span>
+          <input type="range" id="snipThresh" min="0.70" max="0.95" step="0.01" value="0.82"/>
+        </label>
+        <label class="chk-inline">
+          <input type="checkbox" id="snipLockRoi"/>
+          <span>Lock search near this spot</span>
+        </label>
+        <button class="btn btn-brass" id="btnSaveSnip" disabled>Save rule</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
