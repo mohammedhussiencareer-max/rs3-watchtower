@@ -1,4 +1,9 @@
 @echo off
 cd /d "%~dp0"
-"C:\Users\UTD\AppData\Local\Programs\Python\Python312\python.exe" "app.py"
+where py >nul 2>nul
+if %errorlevel%==0 (
+    py -3 "app.py" %*
+) else (
+    python "app.py" %*
+)
 pause

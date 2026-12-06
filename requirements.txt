@@ -1,0 +1,9 @@
+windows-capture>=2.0.0
+pycaw>=20240210
+comtypes>=1.4.8
+psutil>=5.9.0
+opencv-python>=4.9.0
+numpy>=1.26.0
+pillow>=10.0.0
+pystray>=0.19.5
+pywebview>=5.0.0
