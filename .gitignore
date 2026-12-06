@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.bak
+*.tmp
+logs/
+history_frames/
+settings.json
+custom_snips/
+default_chime.wav
+seren_chime.wav
