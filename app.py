@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 import os
 import queue
+import shutil
 import sys
 import time
 import tkinter as tk
@@ -41,6 +44,27 @@ from win_api import (
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 SETTINGS_PATH = os.path.join(APP_DIR, "settings.json")
 SNIPS_DIR = os.path.join(APP_DIR, "custom_snips")
+LOGS_DIR = os.path.join(APP_DIR, "logs")
+
+
+def _setup_logger() -> logging.Logger:
+    logger = logging.getLogger("rs3_watcher")
+    if logger.handlers:
+        return logger
+    logger.setLevel(logging.INFO)
+    try:
+        os.makedirs(LOGS_DIR, exist_ok=True)
+        fh = RotatingFileHandler(
+            os.path.join(LOGS_DIR, "watcher.log"), maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+        )
+        fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        logger.addHandler(fh)
+    except Exception:
+        pass
+    return logger
+
+
+LOG = _setup_logger()
 
 # Color Palette (Modern Dark Windows 11 Style)
 BG_MAIN = "#0f172a"
@@ -622,6 +646,7 @@ class RS3AlertWatcherApp(tk.Tk):
 
         self.load_settings()
 
+        self._settings_corrupt = getattr(self, "_settings_corrupt", False)
         self.monitoring = True
         self._closing = False
         self.clients: List[RSClientWindow] = []
@@ -763,10 +788,14 @@ class RS3AlertWatcherApp(tk.Tk):
                 except Exception:
                     continue
             self.custom_snips = loaded_snips
-        except Exception:
-            pass
+            self._settings_corrupt = False
+        except Exception as exc:
+            self._settings_corrupt = True
+            LOG.exception("Failed to load settings.json: %s", exc)
 
     def save_settings(self) -> None:
+        if getattr(self, "_settings_corrupt", False):
+            return
         data = {
             "visual": {
                 "enabled": self.visual_settings.enabled,
@@ -827,10 +856,20 @@ class RS3AlertWatcherApp(tk.Tk):
             ],
         }
         try:
-            with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+            tmp_path = SETTINGS_PATH + ".tmp"
+            bak_path = SETTINGS_PATH + ".bak"
+            with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
-        except Exception:
-            pass
+                f.flush()
+                os.fsync(f.fileno())
+            if os.path.isfile(SETTINGS_PATH):
+                try:
+                    shutil.copy2(SETTINGS_PATH, bak_path)
+                except Exception:
+                    pass
+            os.replace(tmp_path, SETTINGS_PATH)
+        except Exception as exc:
+            LOG.exception("Failed to save settings.json: %s", exc)
 
     # ---------- UI Construction ----------
     def _build_ui(self) -> None:
@@ -2009,6 +2048,15 @@ class RS3AlertWatcherApp(tk.Tk):
     def _ui_tick(self) -> None:
         if self._closing:
             return
+        try:
+            self._ui_tick_body()
+        except Exception as exc:
+            LOG.exception("Error in _ui_tick: %s", exc)
+        finally:
+            if not self._closing:
+                self.after(200, self._ui_tick)
+
+    def _ui_tick_body(self) -> None:
         now = time.time()
 
         # 1) Drain detector triggers
@@ -2085,6 +2133,8 @@ class RS3AlertWatcherApp(tk.Tk):
 
             if not cap_needed:
                 w["cap_lbl"].configure(text="Cap OFF", fg=FG_MUTED)
+            elif vm.last_frame_ts > 0 and (now - vm.last_frame_ts) > 5.0:
+                w["cap_lbl"].configure(text="BLIND!", fg="#f87171")
             elif vm.capture_ok:
                 if vm.crafting_active:
                     w["cap_lbl"].configure(text=f"⚒ {vm.crafting_pct:.0f}%", fg="#4ade80")
@@ -2153,8 +2203,6 @@ class RS3AlertWatcherApp(tk.Tk):
             )
         if self._preview_win is not None and self._preview_win.winfo_exists():
             self._preview_win.update_previews(self.clients)
-
-        self.after(200, self._ui_tick)
 
     def quit_app(self) -> None:
         if self._closing:

@@ -1058,15 +1058,23 @@ class VisualFlashWatcher:
             on_closed=self._handle_wgc_closed,
         )
         ok = sess.start()
+        should_stop = False
+        old_sess = None
         with self._lock:
             if ok and hwnd in self._hwnds and self._running and self._capture_needed(self.settings):
+                old_sess = self._wgc_sessions.get(hwnd)
                 self._wgc_sessions[hwnd] = sess
                 m = self._metrics.setdefault(hwnd, ClientMetrics())
                 m.capture_error = ""
             else:
-                sess.stop()
+                should_stop = True
                 if hwnd in self._metrics and not ok:
                     self._metrics[hwnd].capture_error = sess.error or "WGC init failed"
+        # Always stop native capture sessions OUTSIDE self._lock to prevent callback deadlocks
+        if old_sess is not None:
+            old_sess.stop()
+        if should_stop:
+            sess.stop()
 
     def _handle_wgc_closed(self, hwnd: int) -> None:
         with self._lock:
